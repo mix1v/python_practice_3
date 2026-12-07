@@ -1,0 +1,29 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "python-practice-3"
+version = "1.0.0"
+description = "Очередь преобразования JPEG в GIF, вариант 9"
+requires-python = ">=3.11"
+dependencies = ["aiohttp>=3.12,<4", "Pillow>=11,<14"]
+
+[project.optional-dependencies]
+test = ["coverage>=7.10,<8", "pytest>=8,<10", "pycodestyle>=2.12,<3", "radon>=6,<7"]
+
+[project.scripts]
+practice3 = "practice3.cli:main"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
+
+[tool.coverage.run]
+branch = true
+source = ["practice3"]
+
+[tool.coverage.report]
+show_missing = true
+fail_under = 100
+precision = 2

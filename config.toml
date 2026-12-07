@@ -1,0 +1,8 @@
+database = "data/assignments.sqlite3"
+inbox = "data/inbox"
+journal = "data/journal.log"
+n = 0.02
+sse_interval = 0.2
+command_timeout = 60.0
+host = "127.0.0.1"
+port = 8000
