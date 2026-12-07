@@ -106,3 +106,32 @@ asyncio.run(main())
 `convert(individual, source)` объединяет постановку и ожидание. Ошибка
 конвертации вызывает `AssignmentError`, преждевременное окончание
 потока вызывает `ConnectionError`. Тайм-аут задаёт `ClientSession`.
+
+
+## Тесты и оформление
+
+В активированном окружении выполните:
+
+```text
+python -m coverage erase
+python -m coverage run -m pytest -q
+python -m coverage combine
+python -m coverage report -m
+python -m pycodestyle --max-line-length=78 src tests examples
+python -m radon cc -s -n B src tests examples
+```
+
+Тесты поднимают реальный HTTP-сервер на локальном порту, вызывают
+`AsyncClient.convert()` и запускают отдельный worker. Проверяются
+успех, ошибки, обработка прерванных заданий, пауза N и статусы SSE.
+`coverage` объединяет данные API, worker и CLI-конвертера. Отчёт
+проверяет все ветви в `src/practice3` с порогом 100%.
+
+Контрольный прогон дал 22 успешных теста. Покрыты все 54 ветви
+и 310 операторов, частично покрытых ветвей нет. Три примера дали
+GIF 18×12, 13×9 и 10×14.
+
+Исходники находятся в `src/`, тесты в `tests/`. Для запуска есть
+`run.bat`. Базы, журнал, результаты примеров, окружение, настройки
+редактора и отчёты исключены через `.gitignore`. История содержит
+отдельный Conventional Commit для каждого этапа.

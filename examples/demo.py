@@ -1,5 +1,7 @@
 """Три примера постановки заданий через HTTP API."""
 
+import base64
+import io
 import json
 from pathlib import Path
 from time import monotonic, sleep
@@ -56,8 +58,10 @@ def main():
         jobs.append((key, mode, size))
     for key, mode, size in jobs:
         response = await_result(f"{base}/assignments/{key}")
-        actual = response["width"], response["height"]
-        assert actual == size, (actual, size)
+        raw = base64.b64decode(response["gif"])
+        with Image.open(io.BytesIO(raw)) as gif:
+            actual = gif.size
+            assert gif.format == "GIF" and actual == size, actual
         print(f"{mode}: assignment={key}, GIF {actual[0]}x{actual[1]}")
 
 
