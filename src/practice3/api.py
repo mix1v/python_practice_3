@@ -1,11 +1,12 @@
 """HTTP API для постановки задач и чтения их состояний."""
 
-from json import JSONDecodeError
+import asyncio
+import json
 from sqlite3 import IntegrityError
 
 from aiohttp import web
 
-from .store import WAITING
+from .store import TERMINAL, WAITING
 
 MAX_KEY = 2**63 - 1
 MIN_KEY = 1
@@ -55,7 +56,7 @@ async def add_assignment(request):
     """Поставить задание в очередь без запуска конвертации."""
     try:
         body = await request.json()
-    except (JSONDecodeError, UnicodeError):
+    except (json.JSONDecodeError, UnicodeError):
         return web.json_response({"error": "invalid JSON"}, status=400)
     if not isinstance(body, dict):
         return web.json_response({"error": "expected an object"}, status=400)
@@ -78,6 +79,27 @@ async def assignment_status(request):
     return web.json_response(current_assignment(request))
 
 
+async def assignment_events(request):
+    """Отправлять состояние задания до терминального события."""
+    data = current_assignment(request)
+    stream = web.StreamResponse(headers={
+        "Content-Type": "text/event-stream",
+        "Cache-Control": "no-cache",
+        "X-Accel-Buffering": "no",
+    })
+    await stream.prepare(request)
+    previous = None
+    while True:
+        if data != previous:
+            event = f"event: status\ndata: {json.dumps(data)}\n\n"
+            await stream.write(event.encode("utf-8"))
+            previous = data
+        if data["state"] in TERMINAL:
+            return stream
+        await asyncio.sleep(request.app[CONFIG].sse_interval)
+        data = current_assignment(request)
+
+
 def create_app(store, config, logger):
     """Собрать HTTP-приложение."""
     app = web.Application()
@@ -88,4 +110,6 @@ def create_app(store, config, logger):
     app.router.add_post("/api/add-assignment", add_assignment)
     app.router.add_get(r"/api/assignments/{key:[0-9]{1,19}}",
                        assignment_status)
+    app.router.add_get(r"/api/assignments/{key:[0-9]{1,19}}/events",
+                       assignment_events)
     return app

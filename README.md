@@ -71,3 +71,38 @@ ER на рис. 17 реализована таблицами `Individual`, `Assi
 При работающих сервере и worker выполните `python examples/demo.py`.
 Скрипт создаёт JPEG в режимах RGB, L (градации серого) и CMYK. Ожидаемые
 размеры GIF соответственно 18×12, 13×9 и 10×14 пикселей.
+
+
+## Асинхронный клиент
+
+`GET /api/assignments/{key}/events` отправляет поток `text/event-stream`.
+Первое событие содержит актуальное состояние. При изменении сервер
+отправляет событие `status` с JSON в поле `data`. Терминальное событие
+`done` или `exception` закрывает поток. Если при подписке задание уже
+выполнено, результат приходит первым событием.
+
+```python
+import asyncio
+from base64 import b64decode
+from pathlib import Path
+
+from aiohttp import ClientSession, ClientTimeout
+from practice3.client import AsyncClient
+
+
+async def main():
+    async with ClientSession(timeout=ClientTimeout(total=70)) as session:
+        api = AsyncClient(session, "http://127.0.0.1:8000")
+        individual = await api.register()
+        result = await api.convert(individual, "photo.jpg")
+        Path("photo.gif").write_bytes(b64decode(result["gif"]))
+
+
+asyncio.run(main())
+```
+
+`register()` создаёт Individual, `submit(individual, source)` возвращает
+ключ задания, `wait(key)` читает результат по SSE. Метод
+`convert(individual, source)` объединяет постановку и ожидание. Ошибка
+конвертации вызывает `AssignmentError`, преждевременное окончание
+потока вызывает `ConnectionError`. Тайм-аут задаёт `ClientSession`.
